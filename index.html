@@ -1087,8 +1087,7 @@ function renderSheet(){
       <div style="width:100%;display:flex;gap:10px;align-items:center"><div class="pimg">${thumb(l)}</div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;line-height:17px;margin-bottom:6px">${l.name}${dsc(l)}</div>${bcs({bcs:[l.bcs[0]]})}</div>
         <div class="rmstep">${stepperHTML(sh.n,max,'rm-minus','rm-plus',sh.n<=0,sh.n>=max)}</div></div>
       ${l.isSub?'':`<div style="width:100%" class="cap11 muted">Select substitute</div>${subs}`}
-      ${rmHasSubs(l) && !l.isSub ? (subT=>`<div class="actions"><button class="abtn pink${hl('rm-only')}" data-a="rm-only">Remove item</button><button class="abtn red${hl('rm-yes')}" data-a="rm-yes" ${sh.n<1||subT<1?'disabled':''}>Use substitute</button></div>`)(Object.values(sh.q).reduce((x,y)=>x+y,0)) : ''}
-      <div class="actions"${rmHasSubs(l) && !l.isSub ? ' style="display:none"' : ''}><button class="abtn red2${hl(rmHasSubs(l) && !l.isSub ? 'rm-yes-x' : 'rm-yes')}" data-a="rm-yes" ${sh.n<1?'disabled':''}>${sh.n<1?'Yes, remove item':`Yes, remove ${sh.n}${(t=>t&&!l.isSub?` and substitute with ${t}`:'')(Object.values(sh.q).reduce((x,y)=>x+y,0))}`}</button></div>`;
+      <div class="actions"><button class="abtn red2${hl('rm-yes')}" data-a="rm-yes" ${sh.n<1?'disabled':''}>${sh.n<1?'Yes, remove item':`Yes, remove ${sh.n}${(t=>t&&!l.isSub?` and substitute with ${t}`:'')(Object.values(sh.q).reduce((x,y)=>x+y,0))}`}</button></div>`;
   }
   else if(sh.type==='confirmRemove'){
     const l=L(sh.id);
@@ -1511,7 +1510,6 @@ async function act(a, el){
       if(Object.keys(sh.q).some(k=>k!==s&&sh.q[k]>0)) return; // only one substitute product at a time
       sh.q[s]=(sh.q[s]||0)+1; tick(); if(S.step===10) S.hl='rm-yes'; render(); break; }
     case 'rms-minus': { const sh=S.sheet, s=el.dataset.s; if((sh.q[s]||0)>0){ sh.q[s]--; tick(); if(S.step===10) S.hl='add-A'; render(); } break; }
-    case 'rm-only': { if(S.sheet && S.sheet.type==='rm'){ S.sheet.q={}; if(S.sheet.n<1) S.sheet.n=rmMax(L(S.sheet.id)); } return act('rm-yes', el); } // always enabled: with nothing selected it removes the whole item
     case 'rm-yes': {
       const sh=S.sheet, l=L(sh.id), n=sh.n; if(n<1) break;
       const q0={}; SUBS.forEach(x=>{ if(sh.q[x.id]) q0[x.id]=sh.q[x.id]; });
