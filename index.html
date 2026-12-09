@@ -1052,7 +1052,7 @@ function renderSheet(){
     const l=L(sh.id);
     h = `<div class="shead"><p>Cancel Item</p><button data-a="close-sheet" aria-label="Close">${I.close}</button></div>
       <div style="width:100%;display:flex;gap:10px;align-items:center"><div class="pimg">${thumb(l)}</div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;line-height:17px;margin-bottom:6px">${l.name}${dsc(l)}</div>${bcs({bcs:[l.bcs[0]]})}</div>${ring(l.picked,l.qty)}</div>
-      <div style="width:100%" class="cap11 muted">Selected Substitute</div>
+      <div style="width:100%" class="cap11 muted">Selected substitute</div>
       <div class="field">No substitute available</div>
       <div class="actions"><button class="abtn pink${hl('remove')}" data-a="remove">Remove item</button><button class="abtn" disabled>Use subtitute</button></div>`;
   }
@@ -1074,8 +1074,9 @@ function renderSheet(){
       </div>`;
   }
   else if(sh.type==='rm'){
-    const l=L(sh.id), max=rmMax(l), on=sh.n>0;
-    const subs = rmHasSubs(l) ? `<div class="subscroll${on?'':' locked'}">${SUBS.map(s=>{const q=sh.q[s.id]||0, full=Object.keys(sh.q).some(k=>k!==s.id&&sh.q[k]>0);return `<div class="subcard${q?' sel':''}">
+    const l=L(sh.id), max=rmMax(l), on=sh.n>0, subTot=Object.values(sh.q).reduce((a,b)=>a+b,0);
+    const subs = rmHasSubs(l) ? `<div class="subscroll${on?'':' locked'}">${SUBS.map(s=>{const q=sh.q[s.id]||0, full=sh.n>=1&&(subTot>=sh.n||Object.keys(sh.q).some(k=>k!==s.id&&sh.q[k]>0)); // with 0 to remove the + stays red at low opacity (locked), not grey
+        return `<div class="subcard${q?' sel':''}">
         <div class="simg"><img src="${l.big||l.img}" alt="">
           ${q? `<div class="mini sm"><button class="${hl('sub-minus-'+s.id).trim()}" data-a="rms-minus" data-s="${s.id}">${I.minus14}</button><span>${q}</span><button class="${hl('add-'+s.id).trim()}" data-a="rms-add" data-s="${s.id}" ${full?'disabled style="opacity:.5"':''}>${I.plus14}</button></div>`
                : `<button class="addc${hl('add-'+s.id)}" data-a="rms-add" data-s="${s.id}" ${full?'disabled style="background:#c7c7cc;cursor:default"':''}>${I.plus14}</button>`}</div>
@@ -1083,11 +1084,12 @@ function renderSheet(){
         <div class="kvl"><span>Material</span><b>364608</b></div>
         <div class="kvl"><span>Bin Location</span><b>A819</b></div></div>`}).join('')}</div>`
       : `<div class="field">No substitute available</div>`;
-    h = `<div class="shead"><p>How many you want to remove?</p><button data-a="close-sheet" aria-label="Close">${I.close}</button></div>
+    h = `<div class="shead"><p>Select substitute</p><button data-a="close-sheet" aria-label="Close">${I.close}</button></div>
       <div style="width:100%;display:flex;gap:10px;align-items:center"><div class="pimg">${thumb(l)}</div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;line-height:17px;margin-bottom:6px">${l.name}${dsc(l)}</div>${bcs({bcs:[l.bcs[0]]})}</div>
         <div class="rmstep">${stepperHTML(sh.n,max,'rm-minus','rm-plus',sh.n<=0,sh.n>=max)}</div></div>
-      ${l.isSub?'':`<div style="width:100%" class="cap11 muted">Select substitute</div>${subs}`}
-      <div class="actions"><button class="abtn red2${hl('rm-yes')}" data-a="rm-yes" ${sh.n<1?'disabled':''}>${sh.n<1?'Yes, remove item':`Yes, remove ${sh.n}${(t=>t&&!l.isSub?` and substitute with ${t}`:'')(Object.values(sh.q).reduce((x,y)=>x+y,0))}`}</button></div>`;
+      <div style="width:100%" class="cap11 muted">Selected substitute</div>${subs}
+      ${rmHasSubs(l) ? `<div class="actions"><button class="abtn pink${hl('rm-only')}" data-a="rm-only">Remove item</button><button class="abtn red${hl('rm-yes')}" data-a="rm-yes" ${sh.n<1||subTot<1?'disabled':''}>Use substitute</button></div>`
+        : `<div class="actions"><button class="abtn pink${hl('rm-only')}" data-a="rm-only">Remove item</button></div>`}`;
   }
   else if(sh.type==='confirmRemove'){
     const l=L(sh.id);
@@ -1100,7 +1102,7 @@ function renderSheet(){
     const l=L(sh.id), tot=Object.values(sh.q).reduce((a,b)=>a+b,0), room=subRoom(l);
     h = `<div class="shead"><p>Select substitute</p><button data-a="close-sheet" aria-label="Close">${I.close}</button></div>
       <div style="width:100%;display:flex;gap:10px;align-items:center"><div class="pimg">${thumb(l)}</div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;line-height:17px;margin-bottom:6px">${l.name}${dsc(l)}</div>${bcs({bcs:[l.bcs[0]]})}</div>${ring(tot,room)}</div>
-      <div style="width:100%" class="cap11 muted">Selected Substitute</div>
+      <div style="width:100%" class="cap11 muted">Selected substitute</div>
       <div class="subscroll">${SUBS.map(s=>{const q=sh.q[s.id]||0;return `<div class="subcard${q?' sel':''}">
         <div class="simg"><img src="${l.big||l.img}" alt="">
           ${q? `<div class="mini sm"><button class="${hl('sub-minus-'+s.id).trim()}" data-a="sub-minus" data-s="${s.id}">${I.minus14}</button><span>${q}</span><button class="${hl('add-'+s.id).trim()}" data-a="sub-add" data-s="${s.id}" ${tot>=room?'disabled style="opacity:.5"':''}>${I.plus14}</button></div>`
@@ -1504,12 +1506,16 @@ async function act(a, el){
       if(S.step===9 && rmHasSubs(l)){ setStep(10); S.hl='rm-plus'; }
       else if(S.step===8) S.hl='rm-plus';
       render(); break; }
-    case 'rm-plus': { const sh=S.sheet, l=L(sh.id); if(sh.n<rmMax(l)){ sh.n++; tick(); if(S.step===8) S.hl='rm-yes'; if(S.step===10) S.hl = sh.n>=rmMax(l) ? 'add-A' : 'rm-plus'; render(); } break; }
-    case 'rm-minus': { const sh=S.sheet; if(sh.n>0){ sh.n--; if(sh.n===0) sh.q={}; tick(); if(S.step===10) S.hl='rm-plus'; render(); } break; }
-    case 'rms-add': { const sh=S.sheet, s=el.dataset.s; if(sh.n<1){ toast('Choose a quantity to remove first','info'); if(S.step===10) S.hl='rm-plus'; render(); return; } // substitutes can exceed the removed quantity (e.g. 1 kg → 2 × 0.5 kg)
+    case 'rm-plus': { const sh=S.sheet, l=L(sh.id); if(sh.n<rmMax(l)){ sh.n++; tick(); if(S.step===8) S.hl='rm-only'; if(S.step===10) S.hl = sh.n>=rmMax(l) ? 'add-A' : 'rm-plus'; render(); } break; }
+    case 'rm-minus': { const sh=S.sheet; if(sh.n>0){ sh.n--; if(sh.n===0) sh.q={}; else Object.keys(sh.q).forEach(k=>{ if(sh.q[k]>sh.n) sh.q[k]=sh.n; }); tick(); if(S.step===10) S.hl='rm-plus'; render(); } break; }
+    case 'rms-add': { const sh=S.sheet, s=el.dataset.s; if(sh.n<1){ toast('Choose a quantity to remove first','info'); if(S.step===10) S.hl='rm-plus'; render(); return; }
       if(Object.keys(sh.q).some(k=>k!==s&&sh.q[k]>0)) return; // only one substitute product at a time
+      if(Object.values(sh.q).reduce((a,b)=>a+b,0)>=sh.n){ toast(`Substitute can't exceed ${sh.n} removed`,'info'); render(); return; } // never more substitutes than the item being replaced
       sh.q[s]=(sh.q[s]||0)+1; tick(); if(S.step===10) S.hl='rm-yes'; render(); break; }
     case 'rms-minus': { const sh=S.sheet, s=el.dataset.s; if((sh.q[s]||0)>0){ sh.q[s]--; tick(); if(S.step===10) S.hl='add-A'; render(); } break; }
+    case 'rm-only': { const sh=S.sheet; if(!sh||sh.type!=='rm') break;
+      if(sh.edit){ sh.q={}; if(sh.n<1) sh.n=rmMax(L(sh.id)); return act('rm-yes', el); } // editing an existing substitution: unchanged
+      const l=L(sh.id); S.sheet={type:'confirmRemove', id:sh.id, q:Math.max(1,Math.min(sh.n||1,l.qty))}; if(S.step===8) S.hl='cr-yes'; tick(); render(); break; }
     case 'rm-yes': {
       const sh=S.sheet, l=L(sh.id), n=sh.n; if(n<1) break;
       const q0={}; SUBS.forEach(x=>{ if(sh.q[x.id]) q0[x.id]=sh.q[x.id]; });
