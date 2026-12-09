@@ -153,8 +153,6 @@ button{font:inherit;border:0;background:none;cursor:pointer;color:inherit}
 .slider.shine.hl::after{display:none}.camview.shine{outline:3px solid #f29104;outline-offset:0;box-shadow:0 0 12px -2px rgba(239,192,0,.75);animation:camShine 1.6s ease-in-out infinite}.camview.shine.hl::after{display:none}@keyframes camShine{50%{outline-color:#f7b955;box-shadow:0 0 8px -2px rgba(239,192,0,.45)}}
 .slider.shine{outline:3px solid #f29104;outline-offset:0;box-shadow:0 -6px 14px -4px rgba(239,192,0,.75);animation:sliderShine 1.6s ease-in-out infinite}
 @keyframes sliderShine{50%{outline-color:#f7b955;box-shadow:0 -4px 10px -4px rgba(239,192,0,.45)}}
-.ocard .in>.slider{margin:4px 4px 4px}
-.ocard .in:has(>.slider){border-radius:16px 16px 28px 28px}
 .slider .fill{position:absolute;left:0;top:0;bottom:0;width:48px;border-radius:48px;background:rgba(255,255,255,.18)}
 .slider .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:40px;color:var(--white);font-size:15px;font-weight:600;letter-spacing:-.3px;pointer-events:none}
 .slider .knob{position:absolute;left:4px;top:4px;width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;cursor:grab;z-index:2}
@@ -715,7 +713,7 @@ function stateFor(n){
     case 7.5: s.cam=true; s.hl='viewfinder'; break;
     case 8: s.cam=true; s.hl='viewfinder'; break;
     case 9: s.hl='cancel-onion'; break;
-    case 10: s.sheet={type:'rm', id:'onion', n:0, q:{}}; s.hl='rm-plus'; break;
+    case 10: s.sheet={type:'rm', id:'onion', n:0, q:{}}; s.hl='add-A'; break;
     case 11: s.hl='fill'; break;
     case 12: s.hl='done'; break;
   }
@@ -1079,9 +1077,9 @@ function renderSheet(){
   }
   else if(sh.type==='rm'){
     const l=L(sh.id), max=rmMax(l), on=sh.n>0;
-    const subs = rmHasSubs(l) ? `<div class="subscroll${on?'':' locked'}">${SUBS.map(s=>{const q=sh.q[s.id]||0, full=Object.keys(sh.q).some(k=>k!==s.id&&sh.q[k]>0);return `<div class="subcard${q?' sel':''}">
+    const subs = rmHasSubs(l) ? `<div class="subscroll">${SUBS.map(s=>{const q=sh.q[s.id]||0, full=Object.keys(sh.q).some(k=>k!==s.id&&sh.q[k]>0);return `<div class="subcard${q?' sel':''}">
         <div class="simg"><img src="${l.big||l.img}" alt="">
-          ${q? `<div class="mini sm"><button class="${hl('sub-minus-'+s.id).trim()}" data-a="rms-minus" data-s="${s.id}">${I.minus14}</button><span>${q}</span><button class="${hl('add-'+s.id).trim()}" data-a="rms-add" data-s="${s.id}" ${full||q>=sh.n?'disabled style="opacity:.5"':''}>${I.plus14}</button></div>`
+          ${q? `<div class="mini sm"><button class="${hl('sub-minus-'+s.id).trim()}" data-a="rms-minus" data-s="${s.id}">${I.minus14}</button><span>${q}</span><button class="${hl('add-'+s.id).trim()}" data-a="rms-add" data-s="${s.id}" ${full||q>=max?'disabled style="opacity:.5"':''}>${I.plus14}</button></div>`
                : `<button class="addc${hl('add-'+s.id)}" data-a="rms-add" data-s="${s.id}" ${full?'disabled style="background:#c7c7cc;cursor:default"':''}>${I.plus14}</button>`}</div>
         <div class="n">${s.name}${dsc(l)}</div>
         <div class="kvl"><span>Material</span><b>364608</b></div>
@@ -1089,7 +1087,7 @@ function renderSheet(){
       : `<div class="field">No substitute available</div>`;
     h = `<div class="shead"><p>Select substitute</p><button data-a="close-sheet" aria-label="Close">${I.close}</button></div>
       <div style="width:100%;display:flex;gap:10px;align-items:center"><div class="pimg">${thumb(l)}</div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;line-height:17px;margin-bottom:6px">${l.name}${dsc(l)}</div>${bcs({bcs:[l.bcs[0]]})}</div>
-        <div class="rmstep">${stepperHTML(sh.n,max,'rm-minus','rm-plus',sh.n<=0,sh.n>=max)}</div></div>
+        <div class="rmstep">${ring(sh.n,max)}</div></div>
       ${l.isSub?'':`<div style="width:100%" class="cap11 muted">Selected substitute</div>${subs}`}
       ${rmHasSubs(l) && !l.isSub ? (subT=>`<div class="actions"><button class="abtn pink${hl('rm-only')}" data-a="rm-only">Remove item</button><button class="abtn red${hl('rm-yes')}" data-a="rm-yes" ${sh.n<1||subT<1?'disabled':''}>Use substitute</button></div>`)(Object.values(sh.q).reduce((x,y)=>x+y,0)) : `<div class="actions"><button class="abtn pink${hl('rm-only')}" data-a="rm-only">Remove item</button></div>`}
       <div class="actions" style="display:none"><button class="abtn red2${hl(rmHasSubs(l) && !l.isSub ? 'rm-yes-x' : 'rm-yes')}" data-a="rm-yes" ${sh.n<1?'disabled':''}>${sh.n<1?'Yes, remove item':`Yes, remove ${sh.n}${(t=>t&&!l.isSub?` and substitute with ${t}`:'')(Object.values(sh.q).reduce((x,y)=>x+y,0))}`}</button></div>`;
@@ -1503,21 +1501,21 @@ async function act(a, el){
       const l=L(S.sheet.id); S.sheet=null;
       if(l.status==='picked' && S.step===6){ setStep(7); S.hl='viewfinder'; S.cam=true; }
       render(); break; }
-    case 'sheet-cancel': { const l=L(S.sheet.id); S.sheet=rmSheet(l.id); if(S.step===8) S.hl='rm-plus'; tick(); render(); break; }
+    case 'sheet-cancel': { const l=L(S.sheet.id); S.sheet=rmSheet(l.id); if(S.step===8) S.hl='rm-only'; tick(); render(); break; }
     case 'cancel': {
       const l=L(id); tick(); S.sheet=rmSheet(id);
-      if(S.step===9 && rmHasSubs(l)){ setStep(10); S.hl='rm-plus'; }
-      else if(S.step===8) S.hl='rm-plus';
+      if(S.step===9 && rmHasSubs(l)){ setStep(10); S.hl='add-A'; }
+      else if(S.step===8) S.hl='rm-only';
       render(); break; }
     case 'rm-only': { const sh=S.sheet; if(!sh || sh.type!=='rm') break; // opens the original "how many to remove" step
       S.sheet={type:'confirmRemove', id:sh.id, q:Math.max(1,sh.n||1)}; if(S.step===8) S.hl='cr-yes'; tick(); render(); break; }
     case 'rm-plus': { const sh=S.sheet, l=L(sh.id); if(sh.n<rmMax(l)){ sh.n++; tick(); if(S.step===8) S.hl='rm-only'; if(S.step===10) S.hl = sh.n>=rmMax(l) ? 'add-A' : 'rm-plus'; render(); } break; }
     case 'rm-minus': { const sh=S.sheet; if(sh.n>0){ sh.n--; if(sh.n===0) sh.q={}; Object.keys(sh.q).forEach(k=>{ if(sh.q[k]>sh.n) sh.q[k]=sh.n; }); tick(); if(S.step===10) S.hl='rm-plus'; render(); } break; }
-    case 'rms-add': { const sh=S.sheet, s=el.dataset.s; if(sh.n<1){ toast('Choose a quantity to remove first','info'); if(S.step===10) S.hl='rm-plus'; render(); return; } // substitutes can exceed the removed quantity (e.g. 1 kg → 2 × 0.5 kg)
+    case 'rms-add': { const sh=S.sheet, s=el.dataset.s, mx=rmMax(L(sh.id));
       if(Object.keys(sh.q).some(k=>k!==s&&sh.q[k]>0)) return; // only one substitute product at a time
-      if((sh.q[s]||0)>=sh.n){ toast(`Substitute can't exceed ${sh.n} removed`,'info'); render(); return; } // never more than the removed amount
-      sh.q[s]=(sh.q[s]||0)+1; tick(); if(S.step===10) S.hl='rm-yes'; render(); break; }
-    case 'rms-minus': { const sh=S.sheet, s=el.dataset.s; if((sh.q[s]||0)>0){ sh.q[s]--; tick(); if(S.step===10) S.hl='add-A'; render(); } break; }
+      if((sh.q[s]||0)>=mx){ toast(`Substitute can't exceed ${mx}`,'info'); render(); return; } // never more than the main item
+      sh.q[s]=(sh.q[s]||0)+1; sh.n=sh.q[s]; /* the main item's counter follows the substitute */ tick(); if(S.step===10) S.hl='rm-yes'; render(); break; }
+    case 'rms-minus': { const sh=S.sheet, s=el.dataset.s; if((sh.q[s]||0)>0){ sh.q[s]--; sh.n=sh.q[s]; tick(); if(S.step===10) S.hl='add-A'; render(); } break; }
     case 'rm-yes': {
       const sh=S.sheet, l=L(sh.id), n=sh.n; if(n<1) break;
       const q0={}; SUBS.forEach(x=>{ if(sh.q[x.id]) q0[x.id]=sh.q[x.id]; });
