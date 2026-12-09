@@ -1088,8 +1088,8 @@ function renderSheet(){
       <div style="width:100%;display:flex;gap:10px;align-items:center"><div class="pimg">${thumb(l)}</div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;line-height:17px;margin-bottom:6px">${l.name}${dsc(l)}</div>${bcs({bcs:[l.bcs[0]]})}</div>
         <div class="rmstep">${stepperHTML(sh.n,max,'rm-minus','rm-plus',sh.n<=0,sh.n>=max)}</div></div>
       ${l.isSub?'':`<div style="width:100%" class="cap11 muted">Select substitute</div>${subs}`}
-      ${rmHasSubs(l) && !l.isSub && !document.body.classList.contains('solo') ? (subT=>`<div class="actions"><button class="abtn pink${hl('rm-only')}" data-a="rm-only" ${sh.n<1?'disabled':''}>Remove item</button><button class="abtn red${hl('rm-yes')}" data-a="rm-yes" ${sh.n<1||subT<1?'disabled':''}>Use substitute</button></div>`)(Object.values(sh.q).reduce((x,y)=>x+y,0)) : ''}
-      <div class="actions"${rmHasSubs(l) && !l.isSub && !document.body.classList.contains('solo') ? ' style="display:none"' : ''}><button class="abtn red2${hl(rmHasSubs(l) && !l.isSub && !document.body.classList.contains('solo') ? 'rm-yes-x' : 'rm-yes')}" data-a="rm-yes" ${sh.n<1?'disabled':''}>${sh.n<1?'Yes, remove item':`Yes, remove ${sh.n}${(t=>t&&!l.isSub?` and substitute with ${t}`:'')(Object.values(sh.q).reduce((x,y)=>x+y,0))}`}</button></div>`;
+      ${rmHasSubs(l) && !l.isSub ? (subT=>`<div class="actions"><button class="abtn pink${hl('rm-only')}" data-a="rm-only">Remove item</button><button class="abtn red${hl('rm-yes')}" data-a="rm-yes" ${sh.n<1||subT<1?'disabled':''}>Use substitute</button></div>`)(Object.values(sh.q).reduce((x,y)=>x+y,0)) : ''}
+      <div class="actions"${rmHasSubs(l) && !l.isSub ? ' style="display:none"' : ''}><button class="abtn red2${hl(rmHasSubs(l) && !l.isSub ? 'rm-yes-x' : 'rm-yes')}" data-a="rm-yes" ${sh.n<1?'disabled':''}>${sh.n<1?'Yes, remove item':`Yes, remove ${sh.n}${(t=>t&&!l.isSub?` and substitute with ${t}`:'')(Object.values(sh.q).reduce((x,y)=>x+y,0))}`}</button></div>`;
   }
   else if(sh.type==='confirmRemove'){
     const l=L(sh.id);
@@ -1506,7 +1506,7 @@ async function act(a, el){
       if(S.step===9 && rmHasSubs(l)){ setStep(10); S.hl='rm-plus'; }
       else if(S.step===8) S.hl='rm-plus';
       render(); break; }
-    case 'rm-only': { if(S.sheet && S.sheet.type==='rm'){ S.sheet.q={}; } return act('rm-yes', el); }
+    case 'rm-only': { if(S.sheet && S.sheet.type==='rm'){ S.sheet.q={}; if(S.sheet.n<1) S.sheet.n=Math.max(1,rmMax(L(S.sheet.id))); } return act('rm-yes', el); }
     case 'rm-plus': { const sh=S.sheet, l=L(sh.id); if(sh.n<rmMax(l)){ sh.n++; tick(); if(S.step===8) S.hl='rm-yes'; if(S.step===10) S.hl = sh.n>=rmMax(l) ? 'add-A' : 'rm-plus'; render(); } break; }
     case 'rm-minus': { const sh=S.sheet; if(sh.n>0){ sh.n--; if(sh.n===0) sh.q={}; tick(); if(S.step===10) S.hl='rm-plus'; render(); } break; }
     case 'rms-add': { const sh=S.sheet, s=el.dataset.s; if(sh.n<1){ toast('Choose a quantity to remove first','info'); if(S.step===10) S.hl='rm-plus'; render(); return; } // substitutes can exceed the removed quantity (e.g. 1 kg → 2 × 0.5 kg)
