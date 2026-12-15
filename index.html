@@ -127,6 +127,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;color:inherit}
 .chip{display:inline-flex;align-items:center;gap:4px;border-radius:24px;font-size:11px;line-height:13px;font-weight:600}
 .chip.ok{background:#e8ffee;color:var(--green);padding:2px 4px}
 .chip.no{background:#ffe3e3;color:var(--sysred);padding:2px 4px}
+.tv{display:inline-flex;font-variant-numeric:tabular-nums}.dg{position:relative;display:inline-block;overflow:hidden;height:13px;line-height:13px}.dg i{display:block;font-style:normal}.dg i.out{position:absolute;left:0;top:0;animation:dgOut .4s cubic-bezier(.3,0,.2,1) forwards}.dg i.in{animation:dgIn .4s cubic-bezier(.3,0,.2,1)}@keyframes dgIn{from{transform:translateY(100%)}to{transform:none}}@keyframes dgOut{from{transform:none}to{transform:translateY(-100%)}}
 .timer{background:#83ab2c;color:#fff;border-radius:6px;padding:2px 6px;font-size:11px;line-height:13px;font-weight:700;letter-spacing:1px;font-variant-numeric:tabular-nums}
 .timer.late{background:#ff3b30}.timer.pick{background:var(--g5);color:#161616;display:inline-flex;align-items:center;gap:3px;padding:2px 6px 2px 4px}.timer.pick svg{width:11px;height:11px;color:#6c6f70;flex:none}.timer.placed{display:inline-flex;align-items:center;gap:3px;padding:2px 6px 2px 4px}.timer.placed svg{width:11px;height:11px;color:#fff;flex:none}.timer.placed svg path{stroke:#83ab2c}.timer.placed.late{background:#ff3b30;color:#fff}.timer.placed.late svg{color:#fff}.timer.placed.late svg path{stroke:#ff3b30}
 .trow{display:flex;gap:8px;padding:0 16px 10px}
@@ -845,6 +846,17 @@ function totalUnits(){ return unitsOf(S.cur||0); }
 function fmtLong(ms){ const s=Math.floor(ms/1000), h=Math.floor(s/3600); return (h?String(h).padStart(2,'0')+':':'')+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 function ageMs(a){ const m=/(\d+)\s*(h|m|d)/i.exec(a||''); if(!m) return 0; return (+m[1])*({h:3600000,m:60000,d:86400000}[m[2].toLowerCase()]); }
 function placedMs(){ return ageMs(curOrder().ago)+(S.t0?Date.now()-S.t0:0); }
+/* rolling timer digits (Figma: seconds column scrolls up each tick) */
+function rollHTML(str){ return '<span class="tv">'+str.split('').map(c=>/\d/.test(c)?'<span class="dg"><i>'+c+'</i></span>':'<span class="dsep">'+c+'</span>').join('')+'</span>'; }
+function rollTo(tv,str){
+  if(!tv || !tv.classList || !tv.classList.contains('tv')){ if(tv) tv.textContent=str; return; }
+  const cells=[...tv.children], ch=str.split('');
+  if(cells.length!==ch.length || cells.some((c,i)=>c.classList.contains('dg')!==/\d/.test(ch[i]))){ tv.outerHTML=rollHTML(str); return; }
+  ch.forEach((c,i)=>{ const cell=cells[i]; if(!cell.classList.contains('dg')) return;
+    const cur=cell.querySelector('i:not(.out)'); if(!cur || cur.textContent===c) return;
+    cur.classList.remove('in'); cur.classList.add('out'); const n=document.createElement('i'); n.className='in'; n.textContent=c; cell.appendChild(n);
+    setTimeout(()=>{ cur.remove(); n.classList.remove('in'); },420); });
+}
 function fmt(ms){ const s=Math.floor(ms/1000); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 
 /* ======================= screens ======================= */
@@ -1052,7 +1064,7 @@ function renderPicking(){
         <div style="display:flex;gap:6px;align-items:center"><span class="cap11"><span class="muted">Order</span> <b class="semi">#${curOrder().no}</b> · <b class="semi">${doneCount()}/${totalUnits()}</b> <span class="muted">items</span></span></div></div>
         <button class="camsw${S.cam?' on':''}${hl('camsw')}" data-a="camsw" aria-label="Camera scanner"><span class="k">${I.cam(S.cam?'#d52a1e':'#6c6f70')}</span></button>
       </div>
-      <div class="trow"><span class="timer pick" id="timer" title="Picking time">${I.bolt2}<span class="tlb">Picking time</span>${fmt(t)}</span><span class="timer placed${t>=90000?' late':''}" id="timer2" title="Time since order placed">${I.clock}<span class="tlb">Placed since</span>${fmtLong(placedMs())}</span></div>
+      <div class="trow"><span class="timer pick" id="timer" title="Picking time">${I.bolt2}<span class="tlb">Picking time</span>${rollHTML(fmt(t))}</span><span class="timer placed${t>=90000?' late':''}" id="timer2" title="Time since order placed">${I.clock}<span class="tlb">Placed since</span>${rollHTML(fmtLong(placedMs()))}</span></div>
       <div class="camview${S.scanning?' scn':''}${S.cam?' open'+(HINTS?' shine':''):''}${CAM.on?' live':''}" data-a="viewfinder">${CAM.on?'':camFeed()}<img class="wm" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQQAAAAkCAYAAABv00SIAAABSElEQVR4Xu3YoUoFQRQG4ItRMAtmg1mw2UwGH8IsGHwBX8BgtvkCgsEs+BBmg8lgMgiGXxZnL8M67p1wg+H74MKFOZzdmR2WnX+RH69JNpMsqt9hGWt5T7Jdaq8aBSeTXkPfy1L30hi7mLnWdanfTfI2qbtt9DqtarYm43tJPv641meS/VJ/3qg5m5nT6CvJwUyP0U2j110ZvP9nc6o9Jcs1fSwDw33X+2b433qePetXG5973fuhFIzrt9PYE6vWb+q5mtN4raNStO49MfYf7nt0XNav3rdTq+a0tn2+sQAovBCAJS8EwAsB+M0XAuALAfCFAMxwZAAcGQBHBsCRAeghQwBkCIAMAZAhAD1kCIAMAZAhADIEoIcMAZAhADIEQIYA9JAhADIEQIYAyBCAHjIEQIYAyBAAGQLQQ4YAyBAAGQIgQwB6fAO345fAoDtfWwAAAABJRU5ErkJggg==" alt="">${S.scanning&&S.cam?'<div class="scanbeam"><i></i><b></b><b></b><b></b><b></b></div>':''}${S.scanning?'':`<span class="tap">${CAM.on?'Point at a barcode':CAM.starting?'Starting camera…':'Tap to scan'}</span><button class="flash${S.flash?' on':''}" data-a="flash" aria-label="Flash"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M9.2 1.5 3.5 9h4l-1 5.5L12.5 7h-4z" fill="${S.flash?'#f5c400':'#fcfcfe'}"/></svg></button>`}</div>
     </div>
     <div class="body" id="pbody" style="top:${(S.cam?156:58)+31+(document.body.classList.contains('solo')?0:24)}px">${body}</div>
@@ -1935,7 +1947,7 @@ const sbtn=document.getElementById('soundBtn');
 sbtn.addEventListener('click',()=>{ soundOn=!soundOn; ac(); sbtn.textContent=soundOn?'🔊 Sound on':'🔇 Sound off'; sbtn.classList.toggle('off',!soundOn); if(soundOn) beepOK(); });
 
 /* timer */
-setInterval(()=>{ const t=document.getElementById('timer'); if(t && S.t0){ const ms=Date.now()-S.t0; t.lastChild.textContent=fmt(ms); } const t2=document.getElementById('timer2'); if(t2 && S.t0){ t2.lastChild.textContent=fmtLong(placedMs()); t2.classList.toggle('late', Date.now()-S.t0>=90000); } },1000);
+setInterval(()=>{ const t=document.getElementById('timer'); if(t && S.t0){ const ms=Date.now()-S.t0; rollTo(t.lastChild,fmt(ms)); } const t2=document.getElementById('timer2'); if(t2 && S.t0){ rollTo(t2.lastChild,fmtLong(placedMs())); t2.classList.toggle('late', Date.now()-S.t0>=90000); } },1000);
 
 /* scale to fit */
 function fit(){

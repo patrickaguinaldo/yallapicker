@@ -864,6 +864,17 @@ function takeFromPick(oid,q){
 function rootId(l){ let r=l; const seen=new Set(); while(r && r.parent && !seen.has(r.id)){ seen.add(r.id); const p=L(r.parent); if(!p) break; r=p; } return r.id; }
 function subLines(l){ return S.lines.filter(x=>x.subFor===l.id); }
 function totalUnits(){ return unitsOf(S.cur||0); }
+/* rolling timer digits (Figma: seconds column scrolls up each tick) */
+function rollHTML(str){ return '<span class="tv">'+str.split('').map(c=>/\d/.test(c)?'<span class="dg"><i>'+c+'</i></span>':'<span class="dsep">'+c+'</span>').join('')+'</span>'; }
+function rollTo(tv,str){
+  if(!tv || !tv.classList || !tv.classList.contains('tv')){ if(tv) tv.textContent=str; return; }
+  const cells=[...tv.children], ch=str.split('');
+  if(cells.length!==ch.length || cells.some((c,i)=>c.classList.contains('dg')!==/\d/.test(ch[i]))){ tv.outerHTML=rollHTML(str); return; }
+  ch.forEach((c,i)=>{ const cell=cells[i]; if(!cell.classList.contains('dg')) return;
+    const cur=cell.querySelector('i:not(.out)'); if(!cur || cur.textContent===c) return;
+    cur.classList.remove('in'); cur.classList.add('out'); const n=document.createElement('i'); n.className='in'; n.textContent=c; cell.appendChild(n);
+    setTimeout(()=>{ cur.remove(); n.classList.remove('in'); },420); });
+}
 function fmt(ms){ const s=Math.floor(ms/1000); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 /* the placed timer turns red 90 seconds after picking starts */
 const PLACED_LATE=90000;
@@ -1077,7 +1088,7 @@ function renderPicking(){
         <div><span class="cap11"><span class="muted">Order</span> <b class="semi">#${curOrder().no}</b> · <b class="semi">${doneCount()}/${totalUnits()}</b> <span class="muted">items</span></span></div></div>
         <button class="camsw${S.cam?' on':''}${hl('camsw')}" data-a="camsw" aria-label="Camera scanner"><span class="k">${I.cam(S.cam?'#d52a1e':'#6c6f70')}</span></button>
       </div>
-      <div class="trow"><span class="timer pick" id="timer" title="Picking time">${I.bolt2}<span class="tlb">Picking time</span>${fmt(t)}</span><span class="timer placed${t>=PLACED_LATE?' late':''}" id="timer2" title="Time since order placed">${I.clock}<span class="tlb">Placed since</span>${fmtLong(placedMs())}</span></div>
+      <div class="trow"><span class="timer pick" id="timer" title="Picking time">${I.bolt2}<span class="tlb">Picking time</span>${rollHTML(fmt(t))}</span><span class="timer placed${t>=PLACED_LATE?' late':''}" id="timer2" title="Time since order placed">${I.clock}<span class="tlb">Placed since</span>${rollHTML(fmtLong(placedMs()))}</span></div>
       <div class="camview${S.cam?' open shine':''}${CAM.on?' live':''}${S.scanning?' scanning':''}" data-a="viewfinder">${CAM.on?'':camFeed()}<img class="wm" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQQAAAAkCAYAAABv00SIAAABSElEQVR4Xu3YoUoFQRQG4ItRMAtmg1mw2UwGH8IsGHwBX8BgtvkCgsEs+BBmg8lgMgiGXxZnL8M67p1wg+H74MKFOZzdmR2WnX+RH69JNpMsqt9hGWt5T7Jdaq8aBSeTXkPfy1L30hi7mLnWdanfTfI2qbtt9DqtarYm43tJPv641meS/VJ/3qg5m5nT6CvJwUyP0U2j110ZvP9nc6o9Jcs1fSwDw33X+2b433qePetXG5973fuhFIzrt9PYE6vWb+q5mtN4raNStO49MfYf7nt0XNav3rdTq+a0tn2+sQAovBCAJS8EwAsB+M0XAuALAfCFAMxwZAAcGQBHBsCRAeghQwBkCIAMAZAhAD1kCIAMAZAhADIEoIcMAZAhADIEQIYA9JAhADIEQIYAyBCAHjIEQIYAyBAAGQLQQ4YAyBAAGQIgQwB6fAO345fAoDtfWwAAAABJRU5ErkJggg==" alt=""><span class="tap">${CAM.on?'Point at a barcode':CAM.starting?'Starting camera…':'Tap to scan'}</span><button class="flash${S.flash?' on':''}" data-a="flash" aria-label="Flash"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M9.2 1.5 3.5 9h4l-1 5.5L12.5 7h-4z" fill="${S.flash?'#f5c400':'#fcfcfe'}"/></svg></button>${S.scanning&&S.cam&&!S.sheet?SCANBEAM:''}</div>
     </div>
     <div class="body" id="pbody" style="top:${(S.cam?156:58)+(document.body.classList.contains('solo')?0:24)}px">${body}</div>
@@ -1962,7 +1973,7 @@ const sbtn=document.getElementById('soundBtn');
 sbtn.addEventListener('click',()=>{ soundOn=!soundOn; ac(); sbtn.textContent=soundOn?'🔊 Sound on':'🔇 Sound off'; sbtn.classList.toggle('off',!soundOn); if(soundOn) beepOK(); });
 
 /* timer */
-setInterval(()=>{ const t=document.getElementById('timer'); if(t && S.t0){ const ms=Date.now()-S.t0; t.lastChild.textContent=fmt(ms); const pe=document.getElementById('timer2'); if(pe){ pe.lastChild.textContent=fmtLong(placedMs()); pe.classList.toggle('late', ms>=PLACED_LATE); } } },1000);
+setInterval(()=>{ const t=document.getElementById('timer'); if(t && S.t0){ const ms=Date.now()-S.t0; rollTo(t.lastChild,fmt(ms)); const pe=document.getElementById('timer2'); if(pe){ rollTo(pe.lastChild,fmtLong(placedMs())); pe.classList.toggle('late', ms>=PLACED_LATE); } } },1000);
 
 /* scale to fit */
 function fit(){
