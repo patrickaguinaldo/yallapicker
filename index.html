@@ -775,7 +775,7 @@ async function playComplete(){
 function tick(){ tone(1800,0,.04,'sine',.05); }
 
 /* ======================= render helpers ======================= */
-let HINTS=true; try{ if(location.hash==='#nohints' || localStorage.getItem('yp_hints2')==='0') HINTS=false; }catch(e){}
+let HINTS=false; try{ if(location.hash==='#hints' || localStorage.getItem('yp_hints3')==='1') HINTS=true; }catch(e){}
 const hl = key => HINTS && S.hl===key ? ' hl' : '';
 function ring(p,q,color){
   // progress outline that hugs its label: a circle for short counts, a pill when the text is wider
@@ -866,7 +866,7 @@ function orderCard(o, i){
     <div class="orow"><span class="cap11" style="display:flex;gap:2px;align-items:center"><span class="muted">Order</span> <b class="semi">#${o.no}</b><span class="cpy" role="button" aria-label="Copy order number" data-a="copy-order" data-no="${o.no}">${I.copy}</span></span><span class="cap11 semi" style="color:${o.agoColor}">${o.ago}</span></div>
     <div class="thumbs">${o.imgs.map(s=>`<img src="${s}" alt="">`).join('')}</div>
     <div class="kv3"><div class="kv"><span class="muted">Consignment</span><b>123123213</b></div><div class="kv"><span class="muted">Slot</span><b>13:15–13:30</b></div><div class="kv"><span class="muted">Qty</span><b>${o.qty}</b></div></div>
-    <div class="slider${i===nextOrder()?' shine':''}${hl('swipe'+(i+1))}" data-slider="${i}"><div class="fill"></div><div class="knob">${I.dbl}</div><div class="lbl">Swipe to Start Picking</div></div>
+    <div class="slider${HINTS&&i===nextOrder()?' shine':''}${hl('swipe'+(i+1))}" data-slider="${i}"><div class="fill"></div><div class="knob">${I.dbl}</div><div class="lbl">Swipe to Start Picking</div></div>
   </div>
   <div class="ofoot"><span class="chip ${o.subs?'ok':'no'}" style="padding:4px 6px">${o.subs?I.check12:I.x12} Substitution ${o.subs?'OK':'NO'}</span><span class="cap11"><span class="muted">Date Ordered</span> <b class="semi">23/09/2025 12:17</b></span></div></div>`;
 }
@@ -1053,7 +1053,7 @@ function renderPicking(){
         <button class="camsw${S.cam?' on':''}${hl('camsw')}" data-a="camsw" aria-label="Camera scanner"><span class="k">${I.cam(S.cam?'#d52a1e':'#6c6f70')}</span></button>
       </div>
       <div class="trow"><span class="timer pick" id="timer" title="Picking time">${I.bolt2}<span class="tlb">Picking time</span>${fmt(t)}</span><span class="timer placed${t>=90000?' late':''}" id="timer2" title="Time since order placed">${I.clock}<span class="tlb">Placed since</span>${fmtLong(placedMs())}</span></div>
-      <div class="camview${S.scanning?' scn':''}${S.cam?' open shine':''}${CAM.on?' live':''}" data-a="viewfinder">${CAM.on?'':camFeed()}<img class="wm" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQQAAAAkCAYAAABv00SIAAABSElEQVR4Xu3YoUoFQRQG4ItRMAtmg1mw2UwGH8IsGHwBX8BgtvkCgsEs+BBmg8lgMgiGXxZnL8M67p1wg+H74MKFOZzdmR2WnX+RH69JNpMsqt9hGWt5T7Jdaq8aBSeTXkPfy1L30hi7mLnWdanfTfI2qbtt9DqtarYm43tJPv641meS/VJ/3qg5m5nT6CvJwUyP0U2j110ZvP9nc6o9Jcs1fSwDw33X+2b433qePetXG5973fuhFIzrt9PYE6vWb+q5mtN4raNStO49MfYf7nt0XNav3rdTq+a0tn2+sQAovBCAJS8EwAsB+M0XAuALAfCFAMxwZAAcGQBHBsCRAeghQwBkCIAMAZAhAD1kCIAMAZAhADIEoIcMAZAhADIEQIYA9JAhADIEQIYAyBCAHjIEQIYAyBAAGQLQQ4YAyBAAGQIgQwB6fAO345fAoDtfWwAAAABJRU5ErkJggg==" alt="">${S.scanning&&S.cam?'<div class="scanbeam"><i></i><b></b><b></b><b></b><b></b></div>':''}${S.scanning?'':`<span class="tap">${CAM.on?'Point at a barcode':CAM.starting?'Starting camera…':'Tap to scan'}</span><button class="flash${S.flash?' on':''}" data-a="flash" aria-label="Flash"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M9.2 1.5 3.5 9h4l-1 5.5L12.5 7h-4z" fill="${S.flash?'#f5c400':'#fcfcfe'}"/></svg></button>`}</div>
+      <div class="camview${S.scanning?' scn':''}${S.cam?' open'+(HINTS?' shine':''):''}${CAM.on?' live':''}" data-a="viewfinder">${CAM.on?'':camFeed()}<img class="wm" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQQAAAAkCAYAAABv00SIAAABSElEQVR4Xu3YoUoFQRQG4ItRMAtmg1mw2UwGH8IsGHwBX8BgtvkCgsEs+BBmg8lgMgiGXxZnL8M67p1wg+H74MKFOZzdmR2WnX+RH69JNpMsqt9hGWt5T7Jdaq8aBSeTXkPfy1L30hi7mLnWdanfTfI2qbtt9DqtarYm43tJPv641meS/VJ/3qg5m5nT6CvJwUyP0U2j110ZvP9nc6o9Jcs1fSwDw33X+2b433qePetXG5973fuhFIzrt9PYE6vWb+q5mtN4raNStO49MfYf7nt0XNav3rdTq+a0tn2+sQAovBCAJS8EwAsB+M0XAuALAfCFAMxwZAAcGQBHBsCRAeghQwBkCIAMAZAhAD1kCIAMAZAhADIEoIcMAZAhADIEQIYA9JAhADIEQIYAyBCAHjIEQIYAyBAAGQLQQ4YAyBAAGQIgQwB6fAO345fAoDtfWwAAAABJRU5ErkJggg==" alt="">${S.scanning&&S.cam?'<div class="scanbeam"><i></i><b></b><b></b><b></b><b></b></div>':''}${S.scanning?'':`<span class="tap">${CAM.on?'Point at a barcode':CAM.starting?'Starting camera…':'Tap to scan'}</span><button class="flash${S.flash?' on':''}" data-a="flash" aria-label="Flash"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M9.2 1.5 3.5 9h4l-1 5.5L12.5 7h-4z" fill="${S.flash?'#f5c400':'#fcfcfe'}"/></svg></button>`}</div>
     </div>
     <div class="body" id="pbody" style="top:${(S.cam?156:58)+31+(document.body.classList.contains('solo')?0:24)}px">${body}</div>
     <div class="drawer"><div class="mdraw tabs">
@@ -1511,7 +1511,7 @@ async function act(a, el){
       if(S.screen==='profile'){ S.screen='orders'; tick(); S.keepScroll=false; render(); } break;
     case 'logout': S.sheet={type:'logout'}; tick(); render(); break;
     case 'logout-yes': S.sheet=null; go(1); toast('Signed out','info'); render(); break;
-    case 'hints': HINTS=!HINTS; try{localStorage.setItem('yp_hints2',HINTS?'1':'0')}catch(e){} render(); break;
+    case 'hints': HINTS=!HINTS; try{localStorage.setItem('yp_hints3',HINTS?'1':'0')}catch(e){} render(); break;
     case 'restart': go(1); break;
     case 'line': if(S.hl==='line-'+id){ setStep(5); S.hl='camsw'; tick(); render(); } break;
     case 'camsw':
