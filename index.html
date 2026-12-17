@@ -700,6 +700,9 @@ function rmHasSubs(l){ return !!curOrder().subs && !l.isSub && ((S.cur||0)>0 || 
 function rmSheet(id){ return {type:'rm', id, n:0, q:{}}; }
 function rmMax(l){ if(l.status==='oos'){ const b=l.parent?L(l.parent):null; return l.qty+(b&&b.status==='todo'?b.qty-b.picked:0); } // editing: can take more off the pick list
   return Math.max(0, l.qty-(l.picked||0)); } // only units not yet picked can be removed
+// removing a substitute that hasn't been picked: it simply disappears (no Removed card); picked units still go to Removed
+function dropSub(l,q){ const d=Math.min(q, Math.max(0,l.qty-l.picked)); l.qty-=d; if(l.qty<=0){ const i=S.lines.indexOf(l); if(i>=0) S.lines.splice(i,1); } return q-d; }
+function removeQty(l,q){ if(!l.isSub) return splitRemove(l,q); const left=dropSub(l,q); if(left>0) return splitRemove(l,left); return S.lines.includes(l)?l.qty:0; }
 function splitRemove(l,q){
   const orig=l.origQty||l.qty;
   // the same item is kept as one removed card: add to it instead of making another
@@ -1580,7 +1583,7 @@ async function act(a, el){
       S.tab='todo';
       const subbed = (!l.isSub && Object.keys(q0).length) ? applySubs(l,q0,n) : 0;
       const r=n-subbed; let kept=0;
-      if(r>0){ kept=splitRemove(l,r); if(l.isSub) returnToPick(L(l.subFor), r); }
+      if(r>0){ kept=removeQty(l,r); if(l.isSub) returnToPick(L(l.subFor), r); }
       if(subbed){ toast('Out-of-stock item replaced'); }
       else if(kept){ S.flashId=l.id; setTimeout(()=>{S.flashId=null},900); toast(`${r} removed · ${kept} kept${l.status==='picked'?' as picked':' to pick'}`); }
       else toast('Item successfully removed');
@@ -1593,11 +1596,11 @@ async function act(a, el){
     case 'cr-minus': if(S.sheet.q>1){ S.sheet.q--; tick(); render(); } break;
     case 'cr-back': S.sheet=null; render(); break;
     case 'cr-yes': {
-      const l=L(S.sheet.id), q=S.sheet.q; const kept=splitRemove(l,q); S.sheet=null; S.cam=false;
+      const l=L(S.sheet.id), q=S.sheet.q; const kept=removeQty(l,q); S.sheet=null; S.cam=false;
       if(l.isSub) returnToPick(L(l.subFor), q);
       S.tab='todo';
       if(kept){ S.flashId=l.id; setTimeout(()=>{S.flashId=null},900); toast(`${q} removed · ${kept} kept${l.status==='picked'?' as picked':' to pick'}`); }
-      else toast('Item successfully removed');
+      else toast(l.isSub?'Substitute removed · original back in To Pick':'Item successfully removed');
       beepOK();
       if(S.step===8){ setStep(9); S.hl = S.tab==='todo' ? 'cancel-onion' : 'tab-todo'; }
       S.keepScroll=false; render(); break; }
