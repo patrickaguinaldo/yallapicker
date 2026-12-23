@@ -1691,9 +1691,9 @@ function stepAfterPick(l, scanned){
   else if(scanned) S.hl=null;
 }
 function nextTarget(){
-  if(S.step<=5 && L('beef').status==='todo') return L('beef');
+  if(S.step<=5 && L('beef') && L('beef').status==='todo') return L('beef');
   if(S.step===6 && L('capsicum') && L('capsicum').status==='todo') return L('capsicum');
-  if(S.step===8 && L('wipes').status==='todo') return L('wipes');
+  if(S.step===8 && L('wipes') && L('wipes').status==='todo') return L('wipes');
   if(S.step===10){ const sb=S.lines.find(l=>l.isSub && l.status==='todo'); if(sb) return sb; }
   return S.lines.find(l=>l.status==='todo');
 }
